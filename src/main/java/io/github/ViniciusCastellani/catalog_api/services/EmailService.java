@@ -14,7 +14,7 @@ public class EmailService {
 
     private static final Logger logger = LoggerFactory.getLogger(EmailService.class);
 
-    private final RestClient restClient = RestClient.create("https://api.resend.com");
+    private final RestClient restClient = RestClient.create("https://api.sendgrid.com");
 
     @Value("${app.mail.from}")
     private String fromAddress;
@@ -22,16 +22,16 @@ public class EmailService {
     @Value("${app.frontend.reset-password-url}")
     private String resetPasswordUrl;
 
-    @Value("${resend.api.key:}")
-    private String resendApiKey;
+    @Value("${sendgrid.api.key:}")
+    private String sendgridApiKey;
 
     public boolean isConfigured() {
-        return resendApiKey != null && !resendApiKey.isBlank();
+        return sendgridApiKey != null && !sendgridApiKey.isBlank();
     }
 
     public void sendPasswordResetEmail(String toEmail, String token) {
         if (!isConfigured()) {
-            logger.warn("Resend não configurado. Link de recuperação para {}: {}?token={}",
+            logger.warn("SendGrid não configurado. Link de recuperação para {}: {}?token={}",
                     toEmail, resetPasswordUrl, token);
             return;
         }
@@ -43,22 +43,22 @@ public class EmailService {
                 + "<p>Se você não solicitou isso, apenas ignore este e-mail.</p>";
 
         Map<String, Object> body = Map.of(
-                "from", fromAddress,
-                "to", List.of(toEmail),
+                "personalizations", List.of(Map.of("to", List.of(Map.of("email", toEmail)))),
+                "from", Map.of("email", fromAddress),
                 "subject", "Recuperação de senha - Catalog API",
-                "html", html
+                "content", List.of(Map.of("type", "text/html", "value", html))
         );
 
         try {
             restClient.post()
-                    .uri("/emails")
-                    .header("Authorization", "Bearer " + resendApiKey)
+                    .uri("/v3/mail/send")
+                    .header("Authorization", "Bearer " + sendgridApiKey)
                     .header("Content-Type", "application/json")
                     .body(body)
                     .retrieve()
                     .toBodilessEntity();
         } catch (Exception e) {
-            logger.error("Falha ao enviar e-mail via Resend para {}: {}", toEmail, e.getMessage());
+            logger.error("Falha ao enviar e-mail via SendGrid para {}: {}", toEmail, e.getMessage());
         }
     }
 }
