@@ -102,7 +102,14 @@ public class CatalogueService {
             }
 
             if (dto.getPageSettings().getBackgroundImageUrl() != null) {
-                currentSettings.setBackgroundImageUrl(dto.getPageSettings().getBackgroundImageUrl());
+                String oldUrl = currentSettings.getBackgroundImageUrl();
+                String newUrl = dto.getPageSettings().getBackgroundImageUrl();
+
+                if (oldUrl != null && !oldUrl.isBlank() && !oldUrl.equals(newUrl)) {
+                    storageService.deleteFileByUrl(oldUrl); 
+                }
+
+                currentSettings.setBackgroundImageUrl(newUrl);
             }
 
             catalogue.setPageSettings(currentSettings);
@@ -142,6 +149,12 @@ public class CatalogueService {
         }
 
         CatalogueElement element = catalogue.getCatalogElements().get(elementId);
+
+        if ("IMAGE".equalsIgnoreCase(element.getType())
+                && element.getContent() != null
+                && !element.getContent().equals(elementDTO.getContent())) {
+            storageService.deleteFileByUrl(element.getContent());
+        }
 
         element.setType(elementDTO.getType());
         element.setContent(elementDTO.getContent());
