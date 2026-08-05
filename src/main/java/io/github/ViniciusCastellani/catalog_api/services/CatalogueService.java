@@ -14,7 +14,6 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Optional;
 
 import static java.util.UUID.randomUUID;
 
@@ -26,6 +25,11 @@ public class CatalogueService {
     @Autowired
     private SupabaseStorageService storageService;
 
+    public Catalogue findById(String id) {
+        return catalogueRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Catálogo não encontrado"));
+    }
+
     public Catalogue createCatalogue(CatalogueDTO dto, String userId) {
         Catalogue catalogue = new Catalogue();
         catalogue.setTitle(dto.getTitle());
@@ -35,8 +39,8 @@ public class CatalogueService {
         catalogue.setCoverImageUrl(dto.getCoverImageUrl());
 
         if (dto.getTemplateId() != null && !dto.getTemplateId().isBlank()) {
-            Catalogue template = catalogueRepository.findById(dto.getTemplateId())
-                    .orElseThrow(() -> new IllegalArgumentException("Template não encontrado"));
+            // Usa findById para buscar o template
+            Catalogue template = findById(dto.getTemplateId());
 
             PageSettings templateSettings = template.getPageSettings();
             PageSettings newSettings = new PageSettings();
@@ -72,7 +76,7 @@ public class CatalogueService {
     }
 
     public Catalogue updateCatalogue(String id, CatalogueDTO dto) {
-        Catalogue catalogue = catalogueRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Catálogo não encontrado para atualização"));
+        Catalogue catalogue = findById(id);
 
         if (dto.getTitle() != null && !dto.getTitle().isBlank()) {
             catalogue.setTitle(dto.getTitle());
@@ -107,11 +111,9 @@ public class CatalogueService {
     }
 
     public Catalogue saveElement(String catalogueId, CatalogueElementDTO elementDTO) {
-        Catalogue catalogue = catalogueRepository.findById(catalogueId)
-                .orElseThrow(() -> new IllegalArgumentException("Catálogo não encontrado"));
+        Catalogue catalogue = findById(catalogueId);
 
         CatalogueElement element = new CatalogueElement();
-
         String elementId = randomUUID().toString();
 
         element.setId(elementId);
@@ -133,8 +135,7 @@ public class CatalogueService {
     }
 
     public Catalogue updateElement(String catalogueId, String elementId, CatalogueElementDTO elementDTO) {
-        Catalogue catalogue = catalogueRepository.findById(catalogueId).
-                orElseThrow(() -> new IllegalArgumentException("Catálogo não encontrado"));
+        Catalogue catalogue = findById(catalogueId);
 
         if (!catalogue.getCatalogElements().containsKey(elementId)) {
             throw new IllegalArgumentException("Elemento não encontrado neste catálogo!");
@@ -158,12 +159,10 @@ public class CatalogueService {
         catalogue.setUpdatedAt(LocalDateTime.now());
 
         return catalogueRepository.save(catalogue);
-
     }
 
     public Catalogue removeElement(String catalogueId, String elementId) {
-        Catalogue catalogue = catalogueRepository.findById(catalogueId)
-                .orElseThrow(() -> new IllegalArgumentException("Catálogo não encontrado"));
+        Catalogue catalogue = findById(catalogueId);
 
         CatalogueElement element = catalogue.getCatalogElements().get(elementId);
         if (element == null) {
@@ -185,8 +184,7 @@ public class CatalogueService {
     }
 
     public void deleteCatalogue(String catalogueId) {
-        Catalogue catalogue = catalogueRepository.findById(catalogueId)
-                .orElseThrow(() -> new IllegalArgumentException("Catálogo não encontrado"));
+        Catalogue catalogue = findById(catalogueId);
 
         // 1. Limpa a imagem de fundo das configurações de página, se houver
         if (catalogue.getPageSettings() != null && catalogue.getPageSettings().getBackgroundImageUrl() != null) {
