@@ -30,6 +30,7 @@ public class SupabaseStorageService {
 
     /**
      * Envia o arquivo pro Supabase Storage e devolve a URL pública.
+     *
      * @param folder subpasta dentro do bucket, ex: "elements" ou "backgrounds"
      */
     public String upload(MultipartFile file, String folder) {
@@ -60,6 +61,29 @@ public class SupabaseStorageService {
         }
 
         return supabaseUrl + "/storage/v1/object/public/" + bucketName + "/" + path;
+    }
+
+    public void deleteFileByUrl(String publicUrl) {
+        if (publicUrl == null || publicUrl.isBlank() || !publicUrl.contains("/storage/v1/object/public/" + bucketName + "/")) {
+            return; // Não é uma URL válida do Supabase deste bucket
+        }
+
+        // Extrai o caminho relativo (ex: "elements/uuid.jpg")
+        String prefix = supabaseUrl + "/storage/v1/object/public/" + bucketName + "/";
+        String path = publicUrl.replace(prefix, "");
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("Authorization", "Bearer " + supabaseKey);
+        headers.set("apikey", supabaseKey);
+
+        HttpEntity<Void> request = new HttpEntity<>(headers);
+        String deleteUrl = supabaseUrl + "/storage/v1/object/" + bucketName + "/" + path;
+
+        try {
+            restTemplate.exchange(deleteUrl, HttpMethod.DELETE, request, Void.class);
+        } catch (RestClientException e) {
+            System.err.println("Aviso: Falha ao deletar arquivo no Supabase: " + e.getMessage());
+        }
     }
 
     private String extensionOf(String filename) {

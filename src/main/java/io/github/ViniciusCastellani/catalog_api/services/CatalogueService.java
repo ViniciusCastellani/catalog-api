@@ -23,6 +23,9 @@ public class CatalogueService {
     @Autowired
     private CatalogueRepository catalogueRepository;
 
+    @Autowired
+    private SupabaseStorageService storageService;
+
     public Catalogue createCatalogue(CatalogueDTO dto, String userId) {
         Catalogue catalogue = new Catalogue();
         catalogue.setTitle(dto.getTitle());
@@ -159,29 +162,49 @@ public class CatalogueService {
     }
 
     public Catalogue removeElement(String catalogueId, String elementId) {
-        Catalogue catalogue = catalogueRepository.findById(catalogueId).
-                orElseThrow(() -> new IllegalArgumentException("Catálogo não encontrado"));
+        Catalogue catalogue = catalogueRepository.findById(catalogueId)
+                .orElseThrow(() -> new IllegalArgumentException("Catálogo não encontrado"));
 
-        boolean removed = catalogue.removeElement(elementId);
-        if (!removed) {
+        CatalogueElement element = catalogue.getCatalogElements().get(elementId);
+        if (element == null) {
             throw new IllegalArgumentException("Elemento não encontrado para remoção!");
         }
 
+        // Se for uma imagem/mídia que armazena a URL no 'content', apaga do Supabase
+        if ("IMAGE".equalsIgnoreCase(element.getType()) && element.getContent() != null) {
+            storageService.deleteFileByUrl(element.getContent());
+        }
+
+        catalogue.removeElement(elementId);
         catalogue.setUpdatedAt(LocalDateTime.now());
         return catalogueRepository.save(catalogue);
-    }
-
-    public Catalogue findById(String id) {
-        return catalogueRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Catálogo não encontrado"));
     }
 
     public List<Catalogue> findByUserId(String userId) {
         return catalogueRepository.findByUserId(userId);
     }
 
-    public void deleteCatalogue(String id){
-        Catalogue catalogue = findById(id);
+    public void deleteCatalogue(String catalogueId) {
+        Catalogue catalogue = catalogueRepository.findById(catalogueId)
+                .orElseThrow(() -> new IllegalArgumentException("Catálogo não encontrado"));
+
+        // 1. Limpa a imagem de fundo das configurações de página, se houver
+        if (catalogue.getPageSettings() != null && catalogue.getPageSettings().getBackgroundImageUrl() != null) {
+            storageService.deleteFileByUrl(catalogue.getPageSettings().getBackgroundImageUrl());
+        }
+
+        // 2. Limpa a imagem da capa do catálogo, se houver
+        if (catalogue.getCoverImageUrl() != null) {
+            storageService.deleteFileByUrl(catalogue.getCoverImageUrl());
+        }
+
+        // 3. Limpa todas as imagens contidas nos elementos do catálogo
+        if (catalogue.getCatalogElements() != null) {
+            catalogue.getCatalogElements().values().stream()
+                    .filter(elem -> "IMAGE".equalsIgnoreCase(elem.getType()) && elem.getContent() != null)
+                    .forEach(elem -> storageService.deleteFileByUrl(elem.getContent()));
+        }
+
         catalogueRepository.delete(catalogue);
     }
 
