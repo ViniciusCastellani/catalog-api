@@ -1,6 +1,20 @@
 # Catalog API
 
-A REST API built with Spring Boot for the `catalog-frontend`. It uses JWT authentication, supports catalogs with draggable and positionable elements (text/images), image uploads to Supabase Storage, and transactional email for password recovery.
+The backend for **Catalog Editor**, a canvas-based tool for building product catalogs — built for a family member's 3D-printed object sales business, now live in production.
+
+Built with Java 17 and Spring Boot, it powers authentication, catalog/element persistence, image uploads, and password recovery for [`catalog-frontend`](https://github.com/ViniciusCastellani/catalog-frontend).
+
+**Live:** [catalog-frontend-two.vercel.app](https://catalog-frontend-two.vercel.app) · API hosted on Render · Images hosted on Supabase Storage
+
+---
+
+## Highlights
+
+- **JWT authentication** with rate-limited endpoints and password recovery over SMTP
+- **Flexible catalog model** — each catalog is a page of freely positioned, resizable text and image elements (position, size, color, font, stroke), stored as a map for O(1) element lookups/updates
+- **Image pipeline to Supabase Storage** — uploads go straight from the API to a Supabase bucket and return a public URL, ready to drop into the canvas
+- **Rate limiting with Bucket4j** protecting every authenticated endpoint against abuse
+- **Global exception handling** for consistent JSON error responses across the API
 
 ## Tech Stack
 
@@ -11,6 +25,7 @@ A REST API built with Spring Boot for the `catalog-frontend`. It uses JWT authen
 - Bucket4j (rate limiting)
 - Spring Mail (SMTP)
 - Supabase Storage (image/avatar uploads)
+- Deployed on Render
 
 ## Prerequisites
 
@@ -48,7 +63,7 @@ FRONTEND_RESET_PASSWORD_URL=http://localhost:3000/reset-password.html
 ./mvnw spring-boot:run
 ```
 
-The API will start at `http://localhost:8080` (or the port specified by `PORT`).
+The API starts at `http://localhost:8080` (or the port specified by `PORT`).
 
 ## Authentication
 
@@ -59,7 +74,7 @@ The API will start at `http://localhost:8080` (or the port specified by `PORT`).
 Authorization: Bearer <token>
 ```
 
-- If the token is expired or invalid, protected endpoints return **401 Unauthorized**. The frontend should clear the current session and redirect the user to the login page.
+- If the token is expired or invalid, protected endpoints return **401 Unauthorized**. The frontend clears the current session and redirects the user to the login page.
 
 ## API Endpoints
 
@@ -114,12 +129,14 @@ If the limit is exceeded, the API returns **429 Too Many Requests** with a JSON 
 
 ## CORS
 
-Allowed origins are configured through `CORS_ALLOWED_ORIGINS` (comma-separated if multiple origins are needed).
-
-For production deployments, set this variable to the domain where your frontend is hosted (e.g., Vercel).
+Allowed origins are configured through `CORS_ALLOWED_ORIGINS` (comma-separated if multiple origins are needed). In production this is set to `https://catalog-frontend-two.vercel.app`.
 
 ## Running Tests
 
 ```bash
 ./mvnw test
 ```
+
+## Related
+
+- [`catalog-frontend`](https://github.com/ViniciusCastellani/catalog-frontend) — the drag-and-drop editor that consumes this API
