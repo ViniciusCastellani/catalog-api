@@ -1,16 +1,18 @@
-# Catalog API
+# Digital Catalogs API
 
-The backend for **Catalog Editor**, a canvas-based tool for building product catalogs — built for a family member's 3D-printed object sales business, now live in production.
+[Versão em português](README.pt-BR.md)
+
+The backend for **Catalog Editor**, a canvas-based tool for building product catalogs — built for a family member's 3D-printed object sales business, with a documented deployment.
 
 Built with Java 17 and Spring Boot, it powers authentication, catalog/element persistence, image uploads, and password recovery for [`catalog-frontend`](https://github.com/ViniciusCastellani/catalog-frontend).
 
-**Live:** [catalog-frontend-two.vercel.app](https://catalog-frontend-two.vercel.app) · API hosted on Render · Images hosted on Supabase Storage
+**Documented deployment:** [catalog-frontend-two.vercel.app](https://catalog-frontend-two.vercel.app) · API hosted on Render · Images hosted on Supabase Storage
 
 ---
 
 ## Highlights
 
-- **JWT authentication** with rate-limited endpoints and password recovery over SMTP
+- **JWT authentication** with rate-limited endpoints and password recovery
 - **Flexible catalog model** — each catalog is a page of freely positioned, resizable text and image elements (position, size, color, font, stroke), stored as a map for O(1) element lookups/updates
 - **Image pipeline to Supabase Storage** — uploads go straight from the API to a Supabase bucket and return a public URL, ready to drop into the canvas
 - **Rate limiting with Bucket4j** protecting every authenticated endpoint against abuse
@@ -23,7 +25,7 @@ Built with Java 17 and Spring Boot, it powers authentication, catalog/element pe
 - MongoDB (Spring Data MongoDB)
 - JWT (`java-jwt`, Auth0)
 - Bucket4j (rate limiting)
-- Spring Mail (SMTP)
+- Email integration for password recovery
 - Supabase Storage (image/avatar uploads)
 - Deployed on Render
 
@@ -32,7 +34,7 @@ Built with Java 17 and Spring Boot, it powers authentication, catalog/element pe
 - JDK 17+
 - A local MongoDB instance (or a MongoDB Atlas connection string)
 - A Supabase account (Storage bucket) if you plan to upload images
-- An SMTP server (Gmail, Mailtrap, etc.) if you want to enable password recovery emails
+- Email provider configuration if you want to enable password recovery
 
 ## Configuration
 
@@ -41,27 +43,36 @@ The project loads the environment variables listed below (see `application.prope
 ```env
 PORT=8080
 MONGODB_URI=mongodb://localhost:27017/catalog-api
-JWT_SECRET=a-long-random-secret-key
+JWT_SECRET=replace-with-a-generated-secret
 CORS_ALLOWED_ORIGINS=http://localhost:3000
 
 SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 SUPABASE_KEY=your-service-role-or-anon-key
 
-SMTP_HOST=smtp.example.com
-SMTP_PORT=587
-SMTP_USERNAME=your-username
-SMTP_PASSWORD=your-password
-MAIL_FROM=no-reply@catalog-api.com
 FRONTEND_RESET_PASSWORD_URL=http://localhost:3000/reset-password.html
 ```
 
 > `JWT_SECRET` and `MONGODB_URI` are required for the application to start. The remaining variables have default values or are only required if you intend to use image uploads or email functionality.
+
+Review `.env.example`, `src/main/resources/application.properties` and the email service for the provider-specific settings. Keep real secrets outside version control.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Browser[Catalog editor] --> API[Spring Boot REST API]
+  API --> DB[(MongoDB)]
+  API --> Storage[Supabase Storage]
+  API --> Email[Password reset email]
+```
 
 ## Running Locally
 
 ```bash
 ./mvnw spring-boot:run
 ```
+
+On Windows, use `mvnw.cmd spring-boot:run`.
 
 The API starts at `http://localhost:8080` (or the port specified by `PORT`).
 
@@ -76,7 +87,9 @@ Authorization: Bearer <token>
 
 - If the token is expired or invalid, protected endpoints return **401 Unauthorized**. The frontend clears the current session and redirects the user to the login page.
 
-## API Endpoints
+## API
+
+The documented routes comprise 18 HTTP operations across five controllers.
 
 ### Authentication (`/api/auth`)
 
@@ -129,9 +142,11 @@ If the limit is exceeded, the API returns **429 Too Many Requests** with a JSON 
 
 ## CORS
 
-Allowed origins are configured through `CORS_ALLOWED_ORIGINS` (comma-separated if multiple origins are needed). In production this is set to `https://catalog-frontend-two.vercel.app`.
+Allowed origins are configured through `CORS_ALLOWED_ORIGINS` (comma-separated if multiple origins are needed). The documented production frontend origin is `https://catalog-frontend-two.vercel.app`.
 
 ## Running Tests
+
+The repository contains a Spring context test. Run it with the required local configuration; no coverage or successful execution is claimed.
 
 ```bash
 ./mvnw test
